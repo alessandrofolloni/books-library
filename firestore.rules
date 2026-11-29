@@ -1,0 +1,41 @@
+rules_version = '2';
+
+// Ogni utente legge e scrive solo i propri libri.
+// I limiti dei campi rispecchiano sanitizeBook() in js/books.js.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isText(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function isValidBook(d) {
+      return d.keys().hasOnly(['title', 'author', 'owned', 'wishlist', 'status', 'location',
+                               'rating', 'notes', 'createdAt', 'updatedAt'])
+        && d.title is string && d.title.size() > 0 && d.title.size() <= 300
+        && isText(d.author, 200)
+        && d.owned is bool
+        && d.wishlist is bool
+        && d.status in ['none', 'to_read', 'reading', 'read']
+        && isText(d.location, 200)
+        && (d.rating == null || (d.rating is int && d.rating >= 1 && d.rating <= 5))
+        && isText(d.notes, 2000)
+        && d.createdAt is timestamp
+        && d.updatedAt == request.time;
+    }
+
+    match /users/{uid}/books/{bookId} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isValidBook(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && isValidBook(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+  }
+}

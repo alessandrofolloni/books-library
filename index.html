@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Libreria</title>
+  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16161a" media="(prefers-color-scheme: dark)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Libreria">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- Firebase non configurato -->
+  <section id="setup" class="center-screen" hidden>
+    <div class="panel">
+      <h1>Quasi pronto</h1>
+      <p>Manca la configurazione di Firebase. Compila <code>js/firebase-config.js</code> seguendo il README.</p>
+    </div>
+  </section>
+
+  <!-- Accesso -->
+  <section id="auth" class="center-screen" hidden>
+    <div class="panel">
+      <img class="logo" src="icons/icon-192.png" alt="" width="64" height="64">
+      <h1 id="auth-title">Accedi alla tua libreria</h1>
+      <form id="auth-form" novalidate>
+        <label class="field">
+          <span>Email</span>
+          <input name="email" type="email" autocomplete="email" autocapitalize="off" required>
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input name="password" type="password" autocomplete="current-password" minlength="6" required>
+        </label>
+        <p id="auth-message" class="form-message" role="alert"></p>
+        <button id="auth-submit" class="btn primary block" type="submit">Accedi</button>
+      </form>
+      <div class="auth-links">
+        <button id="auth-toggle" class="link" type="button">Non hai un account? Registrati</button>
+        <button id="auth-reset" class="link" type="button">Password dimenticata?</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- App -->
+  <section id="main" hidden>
+    <header class="topbar">
+      <div class="topbar-row">
+        <h1>Libreria</h1>
+        <span id="sync-status" class="chip" hidden></span>
+        <button id="menu-open" class="icon-btn" type="button" aria-label="Menu">⋯</button>
+      </div>
+      <div class="search">
+        <input id="search" type="search" placeholder="Ce l'ho già? Cerca titolo o autore"
+               autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      </div>
+      <nav id="tabs" class="tabs" aria-label="Viste"></nav>
+    </header>
+
+    <main class="content">
+      <div id="banner"></div>
+      <ul id="list" class="list"></ul>
+      <p id="empty" class="empty" hidden></p>
+    </main>
+
+    <button id="add" class="fab" type="button" aria-label="Aggiungi libro">+</button>
+  </section>
+
+  <!-- Form libro -->
+  <dialog id="book-dialog" class="sheet">
+    <form id="book-form" novalidate>
+      <h2 id="book-dialog-title">Nuovo libro</h2>
+
+      <label class="field">
+        <span>Titolo *</span>
+        <input name="title" required maxlength="300" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Autore</span>
+        <input name="author" maxlength="200" autocomplete="off">
+      </label>
+      <p id="duplicate-warning" class="warning" hidden></p>
+
+      <div class="toggles">
+        <label class="switch">
+          <input name="owned" type="checkbox">
+          <span>Ce l'ho</span>
+        </label>
+        <label id="wishlist-field" class="switch">
+          <input name="wishlist" type="checkbox">
+          <span>Da comprare</span>
+        </label>
+      </div>
+
+      <fieldset class="field">
+        <legend>Lettura</legend>
+        <div class="segmented">
+          <label><input type="radio" name="status" value="none" checked><span>—</span></label>
+          <label><input type="radio" name="status" value="to_read"><span>Da leggere</span></label>
+          <label><input type="radio" name="status" value="reading"><span>Sto leggendo</span></label>
+          <label><input type="radio" name="status" value="read"><span>Letto</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend>Valutazione</legend>
+        <div class="rating-row">
+          <input type="radio" name="rating" value="" id="rating-0" checked hidden>
+          <div class="rating">
+            <input type="radio" name="rating" value="5" id="rating-5"><label for="rating-5" aria-label="5 stelle">★</label>
+            <input type="radio" name="rating" value="4" id="rating-4"><label for="rating-4" aria-label="4 stelle">★</label>
+            <input type="radio" name="rating" value="3" id="rating-3"><label for="rating-3" aria-label="3 stelle">★</label>
+            <input type="radio" name="rating" value="2" id="rating-2"><label for="rating-2" aria-label="2 stelle">★</label>
+            <input type="radio" name="rating" value="1" id="rating-1"><label for="rating-1" aria-label="1 stella">★</label>
+          </div>
+          <label for="rating-0" class="link small">Azzera</label>
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span>Dove si trova</span>
+        <input name="location" maxlength="200" placeholder="Es. Salotto, scaffale 2" autocomplete="off">
+      </label>
+      <label class="field">
+        <span>Note</span>
+        <textarea name="notes" rows="3" maxlength="2000"></textarea>
+      </label>
+
+      <p id="book-message" class="form-message" role="alert"></p>
+      <div class="actions">
+        <button id="book-delete" class="btn danger" type="button">Elimina</button>
+        <span class="spacer"></span>
+        <button id="book-cancel" class="btn" type="button">Annulla</button>
+        <button class="btn primary" type="submit">Salva</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Menu -->
+  <dialog id="menu-dialog" class="sheet">
+    <h2>Account</h2>
+    <p id="user-email" class="muted"></p>
+    <div class="menu-list">
+      <button id="export" class="btn block" type="button">Esporta backup (JSON)</button>
+      <button id="logout" class="btn block" type="button">Esci</button>
+      <button id="menu-close" class="btn block ghost" type="button">Chiudi</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
