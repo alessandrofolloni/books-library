@@ -427,6 +427,11 @@ function bindEvents() {
 }
 
 if ('serviceWorker' in navigator) {
+  // Quando arriva un service worker nuovo, ricarica una volta per usare subito la nuova versione.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController) location.reload();
+  });
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 

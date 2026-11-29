@@ -76,7 +76,7 @@ Possesso e lettura sono indipendenti: un libro può essere letto ma non possedut
 - Firestore `persistentLocalCache` con multi-tab manager: dati in IndexedDB, letture dalla cache, scritture in coda e sincronizzate al ritorno della rete.
 - Service worker che mette in cache l'app (HTML, CSS, JS, SDK Firebase), così l'app si apre anche senza rete.
 - Manifest PWA, per installarla sulla home del telefono.
-- Aggiornamenti: i file dell'app sono serviti dalla cache e aggiornati in background (stale-while-revalidate), quindi la nuova versione compare all'apertura successiva. L'SDK Firebase, che ha un URL versionato e immutabile, è cache-first.
+- Aggiornamenti: i file dell'app sono network-first, con fallback alla cache se si è offline o se la rete non risponde entro 3 secondi. Così ogni apertura online mostra l'ultima versione. Un cambio di service worker ricarica la pagina una volta. L'SDK Firebase, che ha un URL versionato e immutabile, è cache-first.
 - Le scritture non vengono mai attese (`await`) nella UI: offline la promise di Firestore si risolve solo alla sincronizzazione.
 - I dati vengono puliti prima della scrittura (`sanitizeBook`), seguendo le stesse regole del server. Una scrittura offline rifiutata dalle regole verrebbe infatti annullata in silenzio alla sincronizzazione.
 
