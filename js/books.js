@@ -12,8 +12,8 @@ export const STATUSES = {
 
 export const TABS = [
   { id: 'all', label: 'Tutti' },
-  { id: 'owned', label: 'Ho' },
-  { id: 'reading', label: 'Sto leggendo' },
+  { id: 'owned', label: "Ce l'ho" },
+  { id: 'reading', label: 'In lettura' },
   { id: 'read', label: 'Letti' },
   { id: 'wishlist', label: 'Da comprare' },
 ];

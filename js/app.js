@@ -4,7 +4,7 @@ import {
   isConfigured, onUser, signIn, signUp, resetPassword, signOutUser, authErrorMessage,
   watchBooks, saveBook, deleteBook, onWriteError,
 } from './firebase.js';
-import { searchBooks, findDuplicates } from './search.js';
+import { searchBooks, findDuplicates, tokenize } from './search.js';
 import { TABS, STATUSES, filterByTab, sanitizeBook, sortByTitle } from './books.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -121,14 +121,41 @@ function render() {
   renderStatus();
 }
 
+// Icone SVG statiche (nessun dato utente): sicuro usare innerHTML.
+const ICONS = {
+  all: '<path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',
+  owned: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.6-1 3 15.5-3.7 1z"/>',
+  reading: '<path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2zM22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z"/>',
+  read: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  wishlist: '<path d="M3 4h2l2.5 11h11L21 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+};
+
+function icon(name, size = 24) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.innerHTML = ICONS[name];
+  return svg;
+}
+
+function selectTab(tabId) {
+  state.tab = tabId;
+  state.query = '';
+  $('#search').value = '';
+  render();
+  window.scrollTo(0, 0);
+}
+
 function renderTabs() {
-  const nav = $('#tabs');
-  nav.hidden = Boolean(state.query.trim());
-  nav.replaceChildren(...TABS.map((tab) => el('button', {
-    class: `tab${tab.id === state.tab ? ' active' : ''}`,
+  const searching = Boolean(state.query.trim());
+  $('#tabs').replaceChildren(...TABS.map((tab) => el('button', {
+    class: `tab${tab.id === state.tab && !searching ? ' active' : ''}`,
     type: 'button',
-    onclick: () => { state.tab = tab.id; render(); },
-  }, tab.label, el('span', { class: 'count' }, String(filterByTab(state.books, tab.id).length)))));
+    onclick: () => selectTab(tab.id),
+  }, icon(tab.id), el('span', {}, tab.label))));
 }
 
 const EMPTY_MESSAGES = {
@@ -139,14 +166,38 @@ const EMPTY_MESSAGES = {
   wishlist: 'La lista da comprare è vuota.',
 };
 
+const countLabel = (n) => (n === 1 ? '1 libro' : `${n} libri`);
+
 function renderList() {
   const query = state.query.trim();
   const books = query ? searchBooks(state.books, query) : filterByTab(state.books, state.tab);
-  $('#list').replaceChildren(...books.map(bookCard));
+  const tab = TABS.find((t) => t.id === state.tab);
+  $('#view-title').textContent = query ? 'Ricerca' : state.tab === 'all' ? 'La mia libreria' : tab.label;
+  $('#view-count').textContent = query ? '' : countLabel(books.length);
+  $('#list').replaceChildren(...(query ? books.map(bookRow) : withLetterHeaders(books)));
   renderBanner(query, books);
   const empty = $('#empty');
   empty.hidden = Boolean(query) || books.length > 0;
   empty.textContent = EMPTY_MESSAGES[state.tab];
+}
+
+function firstLetter(title) {
+  const letter = tokenize(title)[0]?.[0]?.toUpperCase() ?? '';
+  return /\p{L}/u.test(letter) ? letter : '#';
+}
+
+function withLetterHeaders(books) {
+  const items = [];
+  let current = null;
+  for (const book of books) {
+    const letter = firstLetter(book.title);
+    if (letter !== current) {
+      items.push(el('li', { class: 'letter', 'aria-hidden': 'true' }, letter));
+      current = letter;
+    }
+    items.push(bookRow(book));
+  }
+  return items;
 }
 
 function renderBanner(query, results) {
@@ -171,22 +222,74 @@ function renderBanner(query, results) {
     el('p', {}, results.length === 1 ? '1 risultato' : `${results.length} risultati`)));
 }
 
-function ownershipBadge(book) {
-  if (book.owned) return el('span', { class: 'badge owned' }, "Ce l'ho");
-  if (book.wishlist) return el('span', { class: 'badge wishlist' }, 'Da comprare');
-  return el('span', { class: 'badge muted' }, "Non ce l'ho");
+const COVER_COLORS = 8;
+
+function coverColor(title) {
+  let hash = 0;
+  for (const ch of title) hash = (hash * 31 + ch.codePointAt(0)) >>> 0;
+  return hash % COVER_COLORS;
 }
 
-function bookCard(book) {
-  const rating = book.rating;
-  return el('li', {}, el('button', { class: 'card', type: 'button', onclick: () => openForm(book) },
-    el('span', { class: 'card-title' }, book.title),
-    book.author && el('span', { class: 'card-author' }, book.author),
-    el('span', { class: 'badges' },
-      ownershipBadge(book),
-      book.status !== 'none' && el('span', { class: `badge status-${book.status}` }, STATUSES[book.status]),
-      book.location && el('span', { class: 'badge muted' }, `📍 ${book.location}`),
-      rating && el('span', { class: 'stars', 'aria-label': `${rating} su 5` }, '★'.repeat(rating) + '☆'.repeat(5 - rating)))));
+function initials(title) {
+  const words = tokenize(title);
+  const last = words.length > 1 ? words[words.length - 1][0] : '';
+  const text = words.length ? words[0][0] + last : title.trim()[0] ?? '?';
+  return text.toUpperCase();
+}
+
+function bookMeta(book) {
+  const items = [];
+  if (!book.owned) {
+    items.push(book.wishlist
+      ? el('span', { class: 'tag buy' }, '+ Da comprare')
+      : el('span', { class: 'tag muted' }, "Non ce l'ho"));
+  }
+  if (book.status !== 'none') items.push(el('span', { class: `tag dot ${book.status}` }, STATUSES[book.status]));
+  if (book.rating) {
+    items.push(el('span', { class: 'stars', 'aria-label': `${book.rating} su 5` },
+      '★'.repeat(book.rating) + '☆'.repeat(5 - book.rating)));
+  }
+  if (book.location) items.push(el('span', { class: 'location' }, icon('pin', 13), book.location));
+  return items;
+}
+
+function bookRow(book) {
+  const cover = book.owned ? `cover c${coverColor(book.title)}` : 'cover ghost';
+  return el('li', {}, el('button', { class: 'row', type: 'button', onclick: () => openForm(book) },
+    el('span', { class: cover, 'aria-hidden': 'true' }, initials(book.title)),
+    el('span', { class: 'row-info' },
+      el('span', { class: 'row-title' }, book.title),
+      book.author && el('span', { class: 'row-author' }, book.author),
+      el('span', { class: 'meta' }, ...bookMeta(book)))));
+}
+
+// --- Tema ---
+
+const THEME_KEY = 'theme';
+
+function savedTheme() {
+  try {
+    return localStorage.getItem(THEME_KEY) ?? 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+function updateThemeColor() {
+  const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  $('meta[name="theme-color"]').setAttribute('content', bg);
+}
+
+function applyTheme(theme) {
+  if (theme === 'auto') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = theme;
+  try {
+    if (theme === 'auto') localStorage.removeItem(THEME_KEY);
+    else localStorage.setItem(THEME_KEY, theme);
+  } catch {
+    // Preferenza non salvabile (es. navigazione privata): vale solo per questa sessione.
+  }
+  updateThemeColor();
 }
 
 function renderStatus() {
@@ -309,7 +412,12 @@ function bindEvents() {
   $('#book-cancel').addEventListener('click', () => $('#book-dialog').close());
   $('#book-delete').addEventListener('click', handleDelete);
 
-  $('#menu-open').addEventListener('click', () => $('#menu-dialog').showModal());
+  $('#menu-open').addEventListener('click', () => {
+    $(`#theme-options input[value="${savedTheme()}"]`).checked = true;
+    $('#menu-dialog').showModal();
+  });
+  $('#theme-options').addEventListener('change', (e) => applyTheme(e.target.value));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeColor);
   $('#menu-close').addEventListener('click', () => $('#menu-dialog').close());
   $('#export').addEventListener('click', exportBooks);
   $('#logout').addEventListener('click', () => { $('#menu-dialog').close(); signOutUser(); });
@@ -323,6 +431,7 @@ if ('serviceWorker' in navigator) {
 }
 
 bindEvents();
+updateThemeColor();
 if (isConfigured()) {
   onWriteError(() => toast('Una modifica non è stata salvata sul server. Riprova.'));
   onUser(handleUser);

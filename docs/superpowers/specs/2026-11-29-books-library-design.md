@@ -51,8 +51,14 @@ Possesso e lettura sono indipendenti: un libro può essere letto ma non possedut
 
 ## Interfaccia
 - **Barra di ricerca sempre in alto.** Ogni risultato mostra un badge chiaro ("Ce l'hai", "Nella lista da comprare", "Non ce l'hai") con stato e posizione. Se non trova nulla offre "Aggiungi" o "Aggiungi a da comprare", con il testo cercato già precompilato.
-- **Viste (tab):** Tutti · Ho · Sto leggendo · Letti · Da comprare.
-- **Libri:** card con titolo, autore, badge stato e voto in stelle. Un tocco apre la modifica.
+- **Viste:** barra di navigazione fissa in basso, in stile iOS, con icone: Tutti · Ce l'ho · In lettura · Letti · Da comprare. Toccare una vista azzera la ricerca.
+- **Libri:** lista alfabetica con intestazioni per lettera. Ogni riga ha:
+  - una copertina generata (colore derivato dal titolo e iniziali); tratteggiata se il libro non è posseduto;
+  - titolo e autore;
+  - una riga meta con lo stato colorato (con pallino), le stelle e la posizione.
+
+  Niente badge. Un tocco apre la modifica.
+- **Tema:** Automatico / Chiaro / Scuro, scelto nel menu e salvato per dispositivo (localStorage). Viene applicato prima del rendering per evitare il lampo di colore.
 - **Inserimento:** pulsante "+" che apre un form con titolo (obbligatorio) e i campi opzionali.
 - **Doppioni:** prima di salvare, avviso se esiste un libro simile (titolo normalizzato e autore). Il salvataggio resta possibile comunque.
 - **Grafica:** tema chiaro/scuro automatico, layout responsive, aspetto "app" su telefono.

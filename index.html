@@ -4,8 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Libreria</title>
-  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#16161a" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f7f6f3">
+  <script>
+    // Applica il tema scelto prima del rendering, per evitare il lampo di colore.
+    try {
+      var theme = localStorage.getItem('theme');
+      if (theme) document.documentElement.dataset.theme = theme;
+    } catch (e) {}
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Libreria">
@@ -52,15 +58,20 @@
   <section id="main" hidden>
     <header class="topbar">
       <div class="topbar-row">
-        <h1>Libreria</h1>
+        <div class="heading">
+          <p id="view-count" class="eyebrow"></p>
+          <h1 id="view-title">La mia libreria</h1>
+        </div>
         <span id="sync-status" class="chip" hidden></span>
-        <button id="menu-open" class="icon-btn" type="button" aria-label="Menu">⋯</button>
+        <button id="menu-open" class="icon-btn" type="button" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
       </div>
-      <div class="search">
-        <input id="search" type="search" placeholder="Ce l'ho già? Cerca titolo o autore"
+      <label class="search">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Ce l'ho già? Cerca titolo o autore" aria-label="Cerca"
                autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
-      </div>
-      <nav id="tabs" class="tabs" aria-label="Viste"></nav>
+      </label>
     </header>
 
     <main class="content">
@@ -69,7 +80,10 @@
       <p id="empty" class="empty" hidden></p>
     </main>
 
-    <button id="add" class="fab" type="button" aria-label="Aggiungi libro">+</button>
+    <button id="add" class="fab" type="button" aria-label="Aggiungi libro">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <nav id="tabs" class="tabbar" aria-label="Viste"></nav>
   </section>
 
   <!-- Form libro -->
@@ -146,6 +160,14 @@
   <dialog id="menu-dialog" class="sheet">
     <h2>Account</h2>
     <p id="user-email" class="muted"></p>
+    <fieldset class="field menu-theme">
+      <legend>Tema</legend>
+      <div id="theme-options" class="segmented three">
+        <label><input type="radio" name="theme" value="auto"><span>Automatico</span></label>
+        <label><input type="radio" name="theme" value="light"><span>Chiaro</span></label>
+        <label><input type="radio" name="theme" value="dark"><span>Scuro</span></label>
+      </div>
+    </fieldset>
     <div class="menu-list">
       <button id="export" class="btn block" type="button">Esporta backup (JSON)</button>
       <button id="logout" class="btn block" type="button">Esci</button>
