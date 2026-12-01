@@ -169,10 +169,30 @@
       </div>
     </fieldset>
     <div class="menu-list">
+      <button id="report-open" class="btn block" type="button">Segnala un problema</button>
       <button id="export" class="btn block" type="button">Esporta backup (JSON)</button>
       <button id="logout" class="btn block" type="button">Esci</button>
       <button id="menu-close" class="btn block ghost" type="button">Chiudi</button>
     </div>
+  </dialog>
+
+  <!-- Segnalazione problemi -->
+  <dialog id="report-dialog" class="sheet">
+    <form id="report-form" novalidate>
+      <h2>Segnala un problema</h2>
+      <label class="field">
+        <span>Cosa è successo?</span>
+        <textarea name="message" rows="5" maxlength="2000" placeholder="Es. ho salvato un libro ma non compare nella lista"></textarea>
+      </label>
+      <p class="hint">Si apre Mail con il testo pronto: devi solo premere Invia. Dispositivo, data e account vengono aggiunti in automatico.</p>
+      <p class="hint">Se Mail non si apre, scrivi a <strong id="report-address"></strong>.</p>
+      <p id="report-message" class="form-message" role="alert"></p>
+      <div class="actions">
+        <span class="spacer"></span>
+        <button id="report-cancel" class="btn" type="button">Annulla</button>
+        <button class="btn primary" type="submit">Scrivi email</button>
+      </div>
+    </form>
   </dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>

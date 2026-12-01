@@ -395,6 +395,39 @@ async function exportBooks() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// --- Segnalazione problemi ---
+
+// Indirizzo diviso in due parti per non lasciarlo in chiaro ai raccoglitori automatici di email.
+const REPORT_EMAIL = ['allefollo', 'gmail.com'].join('@');
+
+function openReport() {
+  $('#menu-dialog').close();
+  $('#report-form').reset();
+  $('#report-address').textContent = REPORT_EMAIL;
+  $('#report-message').textContent = '';
+  $('#report-dialog').showModal();
+}
+
+function handleReportSubmit(event) {
+  event.preventDefault();
+  const message = event.target.elements.message.value.trim();
+  if (!message) {
+    $('#report-message').textContent = 'Descrivi il problema prima di inviare.';
+    return;
+  }
+  const details = [
+    `Account: ${state.user?.email ?? '-'}`,
+    `Data: ${new Date().toLocaleString('it-IT')}`,
+    `Online: ${navigator.onLine ? 'sì' : 'no'}`,
+    `Libri: ${state.books.length}`,
+    `Dispositivo: ${navigator.userAgent}`,
+  ].join('\n');
+  const subject = encodeURIComponent('Libreria – segnalazione problema');
+  const body = encodeURIComponent(`${message}\n\n---\n${details}`);
+  window.location.href = `mailto:${REPORT_EMAIL}?subject=${subject}&body=${body}`;
+  $('#report-dialog').close();
+}
+
 // --- Avvio ---
 
 function bindEvents() {
@@ -420,6 +453,10 @@ function bindEvents() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeColor);
   $('#menu-close').addEventListener('click', () => $('#menu-dialog').close());
   $('#export').addEventListener('click', exportBooks);
+  $('#report-open').addEventListener('click', openReport);
+  $('#report-form').addEventListener('submit', handleReportSubmit);
+  $('#report-form').addEventListener('input', () => { $('#report-message').textContent = ''; });
+  $('#report-cancel').addEventListener('click', () => $('#report-dialog').close());
   $('#logout').addEventListener('click', () => { $('#menu-dialog').close(); signOutUser(); });
 
   window.addEventListener('online', renderStatus);

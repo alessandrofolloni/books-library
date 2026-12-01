@@ -375,6 +375,8 @@ textarea { resize: vertical; }
 .actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .spacer { flex: 1; }
 .menu-theme { margin-top: 18px; }
+.hint { font-size: 0.85rem; color: var(--muted); margin-bottom: 10px; }
+.hint strong { color: var(--text); user-select: all; -webkit-user-select: all; }
 .menu-list { display: grid; gap: 8px; margin-top: 4px; }
 
 /* --- Toast --- */
