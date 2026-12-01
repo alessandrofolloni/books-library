@@ -1,7 +1,7 @@
 // Modello dati del libro: viste, filtri e pulizia dei campi.
 // I limiti devono restare allineati a firestore.rules.
 
-import { tokenize } from './search.js';
+import { normalize, tokenize } from './search.js';
 
 export const STATUSES = {
   none: 'Nessuno',
@@ -52,4 +52,81 @@ export function sanitizeBook(input) {
 export function sortByTitle(books) {
   const key = (b) => tokenize(b.title).join(' ');
   return [...books].sort((a, b) => key(a).localeCompare(key(b), 'it'));
+}
+
+export const SORTS = [
+  { id: 'title', label: 'Titolo A–Z' },
+  { id: 'author', label: 'Autore' },
+  { id: 'recent', label: 'Aggiunti di recente' },
+  { id: 'rating', label: 'Valutazione' },
+];
+
+// Raggruppa in sezioni consecutive con la stessa etichetta, mantenendo l'ordine di `sorted`.
+function sections(sorted, labelOf) {
+  const groups = [];
+  for (const book of sorted) {
+    const label = labelOf(book);
+    if (groups.at(-1)?.label !== label) groups.push({ label, books: [] });
+    groups.at(-1).books.push(book);
+  }
+  return groups;
+}
+
+function titleLetter(book) {
+  const letter = tokenize(book.title)[0]?.[0]?.toUpperCase() ?? '';
+  return /\p{L}/u.test(letter) ? letter : '#';
+}
+
+const capitals = (s) => (s.match(/\p{Lu}/gu) ?? []).length;
+
+// Nome da mostrare per un autore scritto in più modi: il più frequente, a parità il più "maiuscolo".
+function displayAuthor(books) {
+  const counts = new Map();
+  for (const b of books) {
+    const name = b.author.trim().replace(/\s+/g, ' ');
+    counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  return [...counts].sort(([a, x], [b, y]) => y - x || capitals(b) - capitals(a) || a.localeCompare(b, 'it'))[0][0];
+}
+
+// Ordina per cognome, assunto come ultima parola del nome.
+function surnameKey(authorKey) {
+  return `${authorKey.split(' ').at(-1)} ${authorKey}`;
+}
+
+function groupByAuthor(books) {
+  const byAuthor = new Map();
+  for (const book of sortByTitle(books)) {
+    const key = normalize(book.author);
+    if (!byAuthor.has(key)) byAuthor.set(key, []);
+    byAuthor.get(key).push(book);
+  }
+  const unknown = byAuthor.get('');
+  byAuthor.delete('');
+  const groups = [...byAuthor]
+    .sort(([a], [b]) => surnameKey(a).localeCompare(surnameKey(b), 'it'))
+    .map(([, list]) => ({ label: displayAuthor(list), books: list }));
+  if (unknown) groups.push({ label: 'Senza autore', books: unknown });
+  return groups;
+}
+
+const createdMillis = (book) => book.createdAt?.toMillis?.() ?? 0;
+const starsLabel = (rating) => (rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : 'Senza voto');
+
+export function groupBooks(books, sortId) {
+  switch (sortId) {
+    case 'author':
+      return groupByAuthor(books);
+    case 'recent':
+      return books.length
+        ? [{ label: null, books: [...books].sort((a, b) => createdMillis(b) - createdMillis(a)) }]
+        : [];
+    case 'rating':
+      return sections(
+        sortByTitle(books).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)),
+        (b) => starsLabel(b.rating),
+      );
+    default:
+      return sections(sortByTitle(books), titleLetter);
+  }
 }

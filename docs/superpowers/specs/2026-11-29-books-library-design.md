@@ -58,12 +58,20 @@ Possesso e lettura sono indipendenti: un libro può essere letto ma non possedut
   - una riga meta con lo stato colorato (con pallino), le stelle e la posizione.
 
   Niente badge. Un tocco apre la modifica.
+- **Ordinamento:** il selettore "Ordina" sotto la ricerca (nascosto mentre si cerca), salvato per dispositivo, offre:
+  - Titolo A–Z, con intestazioni per lettera;
+  - Autore, raggruppato per autore e ordinato per cognome (assunto come ultima parola del nome); maiuscole, accenti e spazi non contano; "Senza autore" in fondo;
+  - Aggiunti di recente;
+  - Valutazione, dalle 5 stelle in giù; "Senza voto" in fondo.
+
+  Nel modulo, il campo autore suggerisce gli autori già presenti.
 - **Tema:** Automatico / Chiaro / Scuro, scelto nel menu e salvato per dispositivo (localStorage). Viene applicato prima del rendering per evitare il lampo di colore.
 - **Inserimento:** pulsante "+" che apre un form con titolo (obbligatorio) e i campi opzionali.
 - **Doppioni:** prima di salvare, avviso se esiste un libro simile (titolo normalizzato e autore). Il salvataggio resta possibile comunque.
 - **Grafica:** tema chiaro/scuro automatico, layout responsive, aspetto "app" su telefono.
 - **Indicatore offline:** mostra quando si è offline e quante modifiche sono in attesa di sincronizzazione.
 - **Esporta JSON:** backup manuale dei dati.
+- **Segnala un problema:** dal menu si apre Mail con il messaggio e i dettagli tecnici, indirizzato allo sviluppatore.
 
 ## Ricerca
 - Normalizzazione: minuscolo, rimozione accenti (NFD), rimozione punteggiatura, rimozione degli articoli iniziali (italiani e inglesi).

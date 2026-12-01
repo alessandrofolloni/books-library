@@ -72,6 +72,11 @@
         <input id="search" type="search" placeholder="Ce l'ho già? Cerca titolo o autore" aria-label="Cerca"
                autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
       </label>
+      <label id="sort-control" class="sort">
+        <span>Ordina:</span>
+        <select id="sort" aria-label="Ordina per"></select>
+        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </label>
     </header>
 
     <main class="content">
@@ -97,7 +102,8 @@
       </label>
       <label class="field">
         <span>Autore</span>
-        <input name="author" maxlength="200" autocomplete="off">
+        <input name="author" maxlength="200" autocomplete="off" list="authors">
+        <datalist id="authors"></datalist>
       </label>
       <p id="duplicate-warning" class="warning" hidden></p>
 

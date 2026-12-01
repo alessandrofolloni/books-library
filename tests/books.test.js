@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TABS, filterByTab, sanitizeBook, sortByTitle } from '../js/books.js';
+import { TABS, SORTS, filterByTab, sanitizeBook, sortByTitle, groupBooks } from '../js/books.js';
 
 test('sanitizeBook trims fields and applies defaults', () => {
   assert.deepEqual(sanitizeBook({ title: '  Dune  ', author: ' Herbert ' }), {
@@ -54,4 +54,48 @@ test('filterByTab selects the right books', () => {
 test('sortByTitle ignores articles and case', () => {
   const sorted = sortByTitle([{ title: 'zeta' }, { title: 'Il Barone' }, { title: 'alfa' }]);
   assert.deepEqual(sorted.map((b) => b.title), ['alfa', 'Il Barone', 'zeta']);
+});
+
+test('groupBooks by title uses first letters, ignoring articles', () => {
+  const groups = groupBooks([{ title: 'Zeta' }, { title: "L'amica" }, { title: 'Il barone' }, { title: '1984' }], 'title');
+  assert.deepEqual(groups.map((g) => g.label), ['#', 'A', 'B', 'Z']);
+  assert.deepEqual(groups[1].books.map((b) => b.title), ["L'amica"]);
+});
+
+test('groupBooks by author groups spellings and sorts by surname', () => {
+  const books = [
+    { title: 'Siddharta', author: 'Hermann Hesse' },
+    { title: 'Storia della bambina perduta', author: 'Elena Ferrante' },
+    { title: 'Senza', author: '' },
+    { title: "L'amica geniale", author: 'elena  ferrante' },
+    { title: 'Il nome della rosa', author: 'Umberto Eco' },
+  ];
+  const groups = groupBooks(books, 'author');
+  assert.deepEqual(groups.map((g) => g.label), ['Umberto Eco', 'Elena Ferrante', 'Hermann Hesse', 'Senza autore']);
+  assert.deepEqual(groups[1].books.map((b) => b.title), ["L'amica geniale", 'Storia della bambina perduta']);
+});
+
+test('groupBooks by recent puts newest first in a single group', () => {
+  const at = (ms) => ({ toMillis: () => ms });
+  const groups = groupBooks([
+    { title: 'Vecchio', createdAt: at(1) },
+    { title: 'Nuovo', createdAt: at(3) },
+    { title: 'Senza data' },
+  ], 'recent');
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].label, null);
+  assert.deepEqual(groups[0].books.map((b) => b.title), ['Nuovo', 'Vecchio', 'Senza data']);
+});
+
+test('groupBooks by rating goes from 5 stars down, unrated last', () => {
+  const groups = groupBooks([
+    { title: 'B', rating: 3 }, { title: 'A', rating: 5 }, { title: 'C', rating: null }, { title: 'D', rating: 5 },
+  ], 'rating');
+  assert.deepEqual(groups.map((g) => g.label), ['★★★★★', '★★★☆☆', 'Senza voto']);
+  assert.deepEqual(groups[0].books.map((b) => b.title), ['A', 'D']);
+});
+
+test('groupBooks falls back to title for unknown sort and SORTS lists all modes', () => {
+  assert.deepEqual(groupBooks([{ title: 'Alfa' }], 'boh').map((g) => g.label), ['A']);
+  assert.deepEqual(SORTS.map((s) => s.id), ['title', 'author', 'recent', 'rating']);
 });

@@ -249,6 +249,20 @@ textarea { resize: vertical; }
   padding: 0 14px;
   color: var(--muted);
 }
+.sort {
+  display: flex; align-items: center; gap: 4px;
+  max-width: 680px; margin: 10px auto 0;
+  font-size: 0.85rem; color: var(--muted);
+}
+.sort select {
+  appearance: none; -webkit-appearance: none;
+  background: transparent; border: none;
+  font: inherit; font-weight: 700; color: var(--text);
+  padding: 4px 2px; cursor: pointer;
+  field-sizing: content; /* larghezza sul testo scelto, dove supportato */
+}
+.sort select:focus-visible { outline: 2px solid var(--accent); border-radius: 6px; }
+.sort svg { color: var(--text); stroke-width: 2.5; pointer-events: none; }
 .search input { background: transparent; padding: 12px 0; border: none; border-radius: 0; }
 .search input:focus { border: none; }
 .search:focus-within { box-shadow: 0 0 0 2px var(--accent); }

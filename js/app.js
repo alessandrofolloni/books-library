@@ -5,7 +5,7 @@ import {
   watchBooks, saveBook, deleteBook, onWriteError,
 } from './firebase.js';
 import { searchBooks, findDuplicates, tokenize } from './search.js';
-import { TABS, STATUSES, filterByTab, sanitizeBook, sortByTitle } from './books.js';
+import { TABS, SORTS, STATUSES, filterByTab, sanitizeBook, sortByTitle, groupBooks } from './books.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -18,6 +18,7 @@ const state = {
   editingId: null,
   unsubscribe: null,
   authMode: 'login',
+  sort: readSetting('sort', 'title'),
 };
 
 function el(tag, attrs = {}, ...children) {
@@ -174,30 +175,19 @@ function renderList() {
   const tab = TABS.find((t) => t.id === state.tab);
   $('#view-title').textContent = query ? 'Ricerca' : state.tab === 'all' ? 'La mia libreria' : tab.label;
   $('#view-count').textContent = query ? '' : countLabel(books.length);
-  $('#list').replaceChildren(...(query ? books.map(bookRow) : withLetterHeaders(books)));
+  $('#sort-control').hidden = Boolean(query);
+  $('#list').replaceChildren(...(query ? books.map(bookRow) : groupedRows(books)));
   renderBanner(query, books);
   const empty = $('#empty');
   empty.hidden = Boolean(query) || books.length > 0;
   empty.textContent = EMPTY_MESSAGES[state.tab];
 }
 
-function firstLetter(title) {
-  const letter = tokenize(title)[0]?.[0]?.toUpperCase() ?? '';
-  return /\p{L}/u.test(letter) ? letter : '#';
-}
-
-function withLetterHeaders(books) {
-  const items = [];
-  let current = null;
-  for (const book of books) {
-    const letter = firstLetter(book.title);
-    if (letter !== current) {
-      items.push(el('li', { class: 'letter', 'aria-hidden': 'true' }, letter));
-      current = letter;
-    }
-    items.push(bookRow(book));
-  }
-  return items;
+function groupedRows(books) {
+  return groupBooks(books, state.sort).flatMap(({ label, books: group }) => [
+    label && el('li', { class: 'letter' }, label),
+    ...group.map(bookRow),
+  ]).filter(Boolean);
 }
 
 function renderBanner(query, results) {
@@ -265,15 +255,26 @@ function bookRow(book) {
 
 // --- Tema ---
 
-const THEME_KEY = 'theme';
-
-function savedTheme() {
+// Preferenze per dispositivo. Se lo storage non è disponibile (es. navigazione privata)
+// valgono solo per questa sessione.
+function readSetting(key, fallback) {
   try {
-    return localStorage.getItem(THEME_KEY) ?? 'auto';
+    return localStorage.getItem(key) ?? fallback;
   } catch {
-    return 'auto';
+    return fallback;
   }
 }
+
+function writeSetting(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {
+    // Ignorato: vedi readSetting.
+  }
+}
+
+const savedTheme = () => readSetting('theme', 'auto');
 
 function updateThemeColor() {
   const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -283,12 +284,7 @@ function updateThemeColor() {
 function applyTheme(theme) {
   if (theme === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
-  try {
-    if (theme === 'auto') localStorage.removeItem(THEME_KEY);
-    else localStorage.setItem(THEME_KEY, theme);
-  } catch {
-    // Preferenza non salvabile (es. navigazione privata): vale solo per questa sessione.
-  }
+  writeSetting('theme', theme === 'auto' ? null : theme);
   updateThemeColor();
 }
 
@@ -309,6 +305,7 @@ function openForm(book = {}) {
   state.editingId = book.id ?? null;
   fields.title.value = book.title ?? '';
   fields.author.value = book.author ?? '';
+  fillAuthorSuggestions();
   fields.owned.checked = Boolean(book.owned);
   fields.wishlist.checked = Boolean(book.wishlist);
   fields.status.value = book.status ?? 'none';
@@ -321,6 +318,18 @@ function openForm(book = {}) {
   updateWishlistField();
   updateDuplicateWarning();
   $('#book-dialog').showModal();
+}
+
+// Suggerisce gli autori già presenti, così lo stesso autore viene scritto sempre uguale.
+function fillAuthorSuggestions() {
+  const authors = new Map();
+  for (const b of state.books) {
+    const name = b.author?.trim();
+    if (name && !authors.has(name.toLowerCase())) authors.set(name.toLowerCase(), name);
+  }
+  $('#authors').replaceChildren(...[...authors.values()]
+    .sort((a, b) => a.localeCompare(b, 'it'))
+    .map((name) => el('option', { value: name })));
 }
 
 function updateWishlistField() {
@@ -436,6 +445,15 @@ function bindEvents() {
   $('#auth-reset').addEventListener('click', handleReset);
 
   $('#search').addEventListener('input', (e) => { state.query = e.target.value; render(); });
+  const sortSelect = $('#sort');
+  sortSelect.replaceChildren(...SORTS.map((sort) => el('option', { value: sort.id }, sort.label)));
+  if (!SORTS.some((sort) => sort.id === state.sort)) state.sort = 'title';
+  sortSelect.value = state.sort;
+  sortSelect.addEventListener('change', () => {
+    state.sort = sortSelect.value;
+    writeSetting('sort', state.sort);
+    render();
+  });
   $('#add').addEventListener('click', () => openForm({ title: state.query.trim(), owned: true }));
 
   form.addEventListener('submit', handleBookSubmit);
