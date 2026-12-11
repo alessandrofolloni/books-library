@@ -47,11 +47,14 @@ Così nessun altro può creare account. Eventuali nuovi utenti li aggiungi dalla
 - Su iPhone, se l'app non viene aperta per settimane, iOS può cancellare la copia locale. I dati restano nel cloud e vengono riscaricati alla prima apertura online.
 - Se lo stesso libro viene modificato offline su due dispositivi, resta l'ultima modifica sincronizzata.
 
-## Backup
-Menu **⋯ → Esporta backup (JSON)**: su iPhone si apre la condivisione, da cui puoi salvare il file in File/iCloud.
+## Backup ed esportazione
+- Menu **⋯ → Esporta in Excel**: crea un file `.xlsx` con tutti i libri, ordinati per autore. Colonne: titolo, autore, ce l'ho, da comprare, stato, valutazione, posizione, note.
+- Menu **⋯ → Esporta backup (JSON)**: copia completa dei dati.
+
+Su iPhone si apre la condivisione, da cui puoi salvare il file in File/iCloud o aprirlo in Excel o Numbers.
 
 ## Sviluppo
 - Sito statico, senza build: basta servire la cartella (es. `python3 -m http.server`).
 - Test della logica (ricerca, filtri, validazione): `npm test` (Node 20+).
 - I limiti dei campi in `js/books.js` (`sanitizeBook`) devono restare allineati a `firestore.rules`.
-- Struttura: `js/app.js` (interfaccia), `js/firebase.js` (login e database), `js/search.js` (ricerca e doppioni), `js/books.js` (modello e filtri), `sw.js` (offline).
+- Struttura: `js/app.js` (interfaccia), `js/firebase.js` (login e database), `js/search.js` (ricerca e doppioni), `js/books.js` (modello, filtri, ordinamenti), `js/xlsx.js` (file Excel), `sw.js` (offline).

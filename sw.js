@@ -16,6 +16,7 @@ const SHELL = [
   'js/app.js',
   'js/books.js',
   'js/search.js',
+  'js/xlsx.js',
   'js/firebase.js',
   'js/firebase-config.js',
   'icons/icon-192.png',

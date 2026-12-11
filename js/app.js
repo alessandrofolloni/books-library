@@ -5,7 +5,10 @@ import {
   watchBooks, saveBook, deleteBook, onWriteError,
 } from './firebase.js';
 import { searchBooks, findDuplicates, tokenize } from './search.js';
-import { TABS, SORTS, STATUSES, filterByTab, sanitizeBook, sortByTitle, groupBooks } from './books.js';
+import {
+  TABS, SORTS, STATUSES, EXPORT_COLUMNS, filterByTab, sanitizeBook, sortByTitle, groupBooks, exportRows,
+} from './books.js';
+import { buildXlsx } from './xlsx.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -380,28 +383,46 @@ function handleDelete() {
 
 const toIso = (value) => (value?.toDate ? value.toDate().toISOString() : null);
 
-async function exportBooks() {
-  const books = state.books.map(({ createdAt, updatedAt, ...book }) => ({
-    ...book, createdAt: toIso(createdAt), updatedAt: toIso(updatedAt),
-  }));
-  const json = JSON.stringify({ exportedAt: new Date().toISOString(), books }, null, 2);
-  const name = `libreria-${new Date().toISOString().slice(0, 10)}.json`;
-  const file = new File([json], name, { type: 'application/json' });
-  // Su iPhone la condivisione permette di salvare il file in File/iCloud.
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Su iPhone si apre la condivisione, da cui salvare in File/iCloud o aprire in Excel/Numbers.
+async function shareFile(file) {
   if (navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title: name });
+      await navigator.share({ files: [file], title: file.name });
     } catch (err) {
       if (err.name !== 'AbortError') toast('Esportazione non riuscita.');
     }
     return;
   }
   const url = URL.createObjectURL(file);
-  const link = el('a', { href: url, download: name });
+  const link = el('a', { href: url, download: file.name });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportBooks() {
+  const books = state.books.map(({ createdAt, updatedAt, ...book }) => ({
+    ...book, createdAt: toIso(createdAt), updatedAt: toIso(updatedAt),
+  }));
+  const json = JSON.stringify({ exportedAt: new Date().toISOString(), books }, null, 2);
+  return shareFile(new File([json], `libreria-${today()}.json`, { type: 'application/json' }));
+}
+
+function exportExcel() {
+  if (!state.books.length) {
+    toast('Nessun libro da esportare.');
+    return undefined;
+  }
+  const bytes = buildXlsx(exportRows(state.books), {
+    sheetName: 'Libri',
+    widths: EXPORT_COLUMNS.map((c) => c.width),
+  });
+  return shareFile(new File([bytes], `libreria-${today()}.xlsx`, {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  }));
 }
 
 // --- Segnalazione problemi ---
@@ -471,6 +492,7 @@ function bindEvents() {
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateThemeColor);
   $('#menu-close').addEventListener('click', () => $('#menu-dialog').close());
   $('#export').addEventListener('click', exportBooks);
+  $('#export-excel').addEventListener('click', exportExcel);
   $('#report-open').addEventListener('click', openReport);
   $('#report-form').addEventListener('submit', handleReportSubmit);
   $('#report-form').addEventListener('input', () => { $('#report-message').textContent = ''; });

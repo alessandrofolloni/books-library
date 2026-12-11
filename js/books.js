@@ -130,3 +130,29 @@ export function groupBooks(books, sortId) {
       return sections(sortByTitle(books), titleLetter);
   }
 }
+
+export const EXPORT_COLUMNS = [
+  { header: 'Titolo', width: 40 },
+  { header: 'Autore', width: 28 },
+  { header: "Ce l'ho", width: 9 },
+  { header: 'Da comprare', width: 13 },
+  { header: 'Stato', width: 14 },
+  { header: 'Valutazione', width: 12 },
+  { header: 'Posizione', width: 24 },
+  { header: 'Note', width: 40 },
+];
+
+// Righe per l'esportazione Excel: intestazione, poi tutti i libri ordinati per autore e titolo.
+export function exportRows(books) {
+  const rows = groupBooks(books, 'author').flatMap((group) => group.books).map((b) => [
+    b.title,
+    b.author ?? '',
+    b.owned ? 'Sì' : 'No',
+    !b.owned && b.wishlist ? 'Sì' : '',
+    b.status && b.status !== 'none' ? STATUSES[b.status] : '',
+    b.rating ?? null,
+    b.location ?? '',
+    b.notes ?? '',
+  ]);
+  return [EXPORT_COLUMNS.map((c) => c.header), ...rows];
+}

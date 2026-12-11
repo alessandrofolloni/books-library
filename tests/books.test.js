@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TABS, SORTS, filterByTab, sanitizeBook, sortByTitle, groupBooks } from '../js/books.js';
+import { TABS, SORTS, filterByTab, sanitizeBook, sortByTitle, groupBooks, exportRows } from '../js/books.js';
 
 test('sanitizeBook trims fields and applies defaults', () => {
   assert.deepEqual(sanitizeBook({ title: '  Dune  ', author: ' Herbert ' }), {
@@ -98,4 +98,18 @@ test('groupBooks by rating goes from 5 stars down, unrated last', () => {
 test('groupBooks falls back to title for unknown sort and SORTS lists all modes', () => {
   assert.deepEqual(groupBooks([{ title: 'Alfa' }], 'boh').map((g) => g.label), ['A']);
   assert.deepEqual(SORTS.map((s) => s.id), ['title', 'author', 'recent', 'rating']);
+});
+
+test('exportRows lists every book by author with readable columns', () => {
+  const rows = exportRows([
+    { title: 'Siddharta', author: 'Hermann Hesse', owned: true, wishlist: false, status: 'read', rating: 4, location: 'Salotto', notes: '' },
+    { title: 'Dune', author: '', owned: false, wishlist: true, status: 'none', rating: null, location: '', notes: 'regalo' },
+    { title: 'Il nome della rosa', author: 'Umberto Eco', owned: true, wishlist: false, status: 'reading', rating: null, location: '', notes: '' },
+  ]);
+  assert.deepEqual(rows, [
+    ['Titolo', 'Autore', "Ce l'ho", 'Da comprare', 'Stato', 'Valutazione', 'Posizione', 'Note'],
+    ['Il nome della rosa', 'Umberto Eco', 'Sì', '', 'Sto leggendo', null, '', ''],
+    ['Siddharta', 'Hermann Hesse', 'Sì', '', 'Letto', 4, 'Salotto', ''],
+    ['Dune', '', 'No', 'Sì', '', null, '', 'regalo'],
+  ]);
 });

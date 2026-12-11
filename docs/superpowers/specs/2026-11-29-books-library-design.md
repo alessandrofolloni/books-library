@@ -71,6 +71,7 @@ Possesso e lettura sono indipendenti: un libro può essere letto ma non possedut
 - **Grafica:** tema chiaro/scuro automatico, layout responsive, aspetto "app" su telefono.
 - **Indicatore offline:** mostra quando si è offline e quante modifiche sono in attesa di sincronizzazione.
 - **Esporta JSON:** backup manuale dei dati.
+- **Esporta Excel:** un `.xlsx` vero (non CSV, che dà problemi con il separatore italiano, gli accenti e le formule), generato senza librerie (`js/xlsx.js`, zip non compresso). Contiene tutti i libri ordinati per autore e titolo, con intestazione in grassetto e bloccata. Il testo è sempre inline, quindi un titolo che inizia con `=` non diventa una formula.
 - **Segnala un problema:** dal menu si apre Mail con il messaggio e i dettagli tecnici, indirizzato allo sviluppatore.
 
 ## Ricerca
